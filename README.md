@@ -7,6 +7,12 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)
 ![Docker](https://img.shields.io/badge/Docker-2496ED)
 
+
+**Live Demo:** https://meeting-flow.onrender.com
+
+> Приложение размещено на бесплатном тарифе Render.
+> При первом открытии после периода неактивности запуск может занять около минуты.
+
 ## О проекте
 
 MeetingFlow - небольшое веб-приложение для анализа встреч с помощью AI.
