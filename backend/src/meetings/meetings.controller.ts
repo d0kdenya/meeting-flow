@@ -14,11 +14,9 @@ export class MeetingsController {
     default: {
       limit: 5,
       ttl: 60_000,
-    }
+    },
   })
-  async analyze(
-    @Body() dto: AnalyzeMeetingDto,
-  ): Promise<MeetingAnalysis> {
+  async analyze(@Body() dto: AnalyzeMeetingDto): Promise<MeetingAnalysis> {
     return this.meetingsService.analyze(dto.transcript);
   }
 }

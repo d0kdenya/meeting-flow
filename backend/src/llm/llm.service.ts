@@ -8,8 +8,12 @@ import {
 } from '@nestjs/common';
 import { OpenAI } from 'openai';
 import { ConfigService } from '@nestjs/config';
-import { MeetingAnalysis, meetingAnalysisSchema } from '../meetings/schemas/meeting-analysis.schema';
+import {
+  MeetingAnalysis,
+  meetingAnalysisSchema,
+} from '../meetings/schemas/meeting-analysis.schema';
 import { z } from 'zod';
+import { MEETING_ANALYSIS_PROMPT } from './prompts/meeting-analysis.prompt';
 
 @Injectable()
 export class LlmService {
@@ -22,27 +26,21 @@ export class LlmService {
   constructor(private readonly configService: ConfigService) {
     this.model = this.configService.getOrThrow<string>('LLM_MODEL');
 
-    this.systemPrompt = this.configService
-      .getOrThrow<string>('LLM_SYSTEM_PROMPT')
-      .trim();
-
-    if (!this.systemPrompt) {
-      throw new Error('LLM_SYSTEM_PROMPT must not be empty!');
-    }
+    this.systemPrompt =
+      this.configService.get<string>('LLM_SYSTEM_PROMPT')?.trim() ||
+      MEETING_ANALYSIS_PROMPT;
 
     this.client = new OpenAI({
       apiKey: this.configService.getOrThrow<string>('LLM_API_KEY'),
       baseURL: this.configService.getOrThrow<string>('LLM_BASE_URL'),
       timeout: Number(
-        this.configService.get<string>('LLM_TIMEOUT_MS', '30000'),
+        this.configService.get<string>('LLM_TIMEOUT_MS', '30_000'),
       ),
       maxRetries: 0,
     });
   }
 
-  async analyzeMeeting(
-    transcript: string,
-  ): Promise<MeetingAnalysis> {
+  async analyzeMeeting(transcript: string): Promise<MeetingAnalysis> {
     let content: string | null | undefined;
 
     try {
@@ -76,11 +74,11 @@ export class LlmService {
     }
 
     if (!content) {
-      this.logger.warn(
-        'LLM provider returned an empty response!'
-      );
+      this.logger.warn('LLM provider returned an empty response!');
 
-      throw new BadGatewayException('Не удалось получить результат анализа! Попробуйте ещё раз!');
+      throw new BadGatewayException(
+        'Не удалось получить результат анализа! Попробуйте ещё раз!',
+      );
     }
 
     return this.parseResponse(content);
@@ -92,9 +90,11 @@ export class LlmService {
     try {
       parsed = JSON.parse(content);
     } catch {
-      this.logger.warn('LLM provider returned invalid JSON')
+      this.logger.warn('LLM provider returned invalid JSON');
 
-      throw new BadGatewayException('Получен некорректный ответ от сервиса анализа! Попробуйте ещё раз!');
+      throw new BadGatewayException(
+        'Получен некорректный ответ от сервиса анализа! Попробуйте ещё раз!',
+      );
     }
 
     const result = meetingAnalysisSchema.safeParse(parsed);
@@ -102,7 +102,9 @@ export class LlmService {
     if (!result.success) {
       this.logger.warn('LLM response failed schema validation!');
 
-      throw new BadGatewayException('Не удалось обработать результат анализа! Попробуйте ещё раз!')
+      throw new BadGatewayException(
+        'Не удалось обработать результат анализа! Попробуйте ещё раз!',
+      );
     }
 
     return result.data;
@@ -112,23 +114,33 @@ export class LlmService {
     if (e instanceof OpenAI.APIConnectionTimeoutError) {
       this.logger.warn('LLM provider request timed out!');
 
-      throw new GatewayTimeoutException('Анализ занял слишком много времени! Попробуйте ещё раз!')
+      throw new GatewayTimeoutException(
+        'Анализ занял слишком много времени! Попробуйте ещё раз!',
+      );
     }
 
     if (e instanceof OpenAI.RateLimitError) {
       this.logger.warn('LLM provider rate limit exceeded!');
 
-      throw new ServiceUnavailableException('Сервис анализа временно недоступен! Попробуйте ещё раз позже!')
+      throw new ServiceUnavailableException(
+        'Сервис анализа временно недоступен! Попробуйте ещё раз позже!',
+      );
     }
 
     if (e instanceof OpenAI.APIError) {
-      this.logger.error(`LLM provider API error. Status: ${e.status ?? 'unknown'}`);
+      this.logger.error(
+        `LLM provider API error. Status: ${e.status ?? 'unknown'}`,
+      );
 
-      throw new BadGatewayException('Сервис анализа временно недоступен! Попробуйте ещё раз!')
+      throw new BadGatewayException(
+        'Сервис анализа временно недоступен! Попробуйте ещё раз!',
+      );
     }
 
     this.logger.error(`Unexpected LLM provider error!`);
 
-    throw new BadGatewayException('Произошла ошибка при анализе встречи! Попробуйте ещё раз!')
+    throw new BadGatewayException(
+      'Произошла ошибка при анализе встречи! Попробуйте ещё раз!',
+    );
   }
 }

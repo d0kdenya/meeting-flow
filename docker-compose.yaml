@@ -1,0 +1,25 @@
+name: meetingflow
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: meetingflow:1.0.0
+
+    container_name: meetingflow
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      NODE_ENV: production
+      PORT: 3100
+
+    ports:
+      - "3100:3100"
+
+    restart: unless-stopped
+
+    init: true

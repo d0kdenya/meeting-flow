@@ -3,6 +3,7 @@ import { MeetingsModule } from './meetings/meetings.module';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { HealthController } from './health/health.controller';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { APP_GUARD } from '@nestjs/core';
     ]),
     MeetingsModule,
   ],
+  controllers: [HealthController],
   providers: [
     {
       provide: APP_GUARD,
